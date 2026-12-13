@@ -38,6 +38,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .it.hero{z-index:5}
 .it.hero svg{filter:drop-shadow(0 0 12px rgba(255,240,200,.55))}
 .it.gone{opacity:0}
+.rp{stroke-dasharray:1 1;stroke-dashoffset:1;animation:drawin linear forwards}
+@keyframes drawin{to{stroke-dashoffset:0}}
 .it .x{position:absolute;top:-6px;right:-6px;width:36px;height:36px;border-radius:50%;background:#c8323f;color:#fff;font-weight:900;display:none}
 .it.sel .x{display:block}
 .spark{position:absolute;width:10px;height:10px;border-radius:50%;z-index:6;pointer-events:none;animation:spark 1.1s ease-out forwards}
@@ -217,6 +219,14 @@ let uidN=0;
 function shape(t,fill){const s=T[t];return s.w?`<path d="${s.d}" fill="none" stroke="${fill}" stroke-width="${s.w}" stroke-linecap="round"/>`:`<path d="${s.d}" fill="${fill}" stroke="${fill}" stroke-width="6" stroke-linejoin="round"/>`}
 function strokesSVG(s,col){let o='';for(const st of s){if(st.length<3)continue;let d='M'+st[1]+' '+st[2];if(st.length===3)d+='l.1 0';for(let i=3;i+1<st.length;i+=2)d+='L'+st[i]+' '+st[i+1];o+=`<path d="${d}" stroke-width="${st[0]}"/>`}return `<g transform="scale(.2)" fill="none" stroke="${col||'#fff8ec'}" stroke-linecap="round" stroke-linejoin="round">${o}</g>`}
 function itemSVG(d){return `<svg viewBox="0 0 200 200" aria-hidden="true">${shape(d.t,d.c)}${strokesSVG(d.s)}</svg>`}
+/* replay: empty shape first, then each stroke draws itself in the order the guest drew it */
+function replaySVG(d,start,total){
+  const len=d.s.map(st=>{let l=0;for(let i=3;i+1<st.length;i+=2)l+=Math.hypot(st[i]-st[i-2],st[i+1]-st[i-1]);return Math.max(l,40)});
+  const sum=len.reduce((a,b)=>a+b,0)||1;let t=start,o='';
+  d.s.forEach((st,k)=>{if(st.length<3)return;let p='M'+st[1]+' '+st[2];if(st.length===3)p+='l.1 0';for(let i=3;i+1<st.length;i+=2)p+='L'+st[i]+' '+st[i+1];
+    const dur=Math.max(.08,total*len[k]/sum);o+=`<path class="rp" pathLength="1" d="${p}" stroke-width="${st[0]}" style="animation-delay:${t.toFixed(2)}s;animation-duration:${dur.toFixed(2)}s"/>`;t+=dur});
+  return `<svg viewBox="0 0 200 200" aria-hidden="true">${shape(d.t,d.c)}<g transform="scale(.2)" fill="none" stroke="#fff8ec" stroke-linecap="round" stroke-linejoin="round">${o}</g></svg>`;
+}
 
 /* ---------- validation of shared data ---------- */
 function clean(x){
@@ -325,8 +335,10 @@ function arrive(d){queue.push(d);if(!busy)nextArrival()}
 function nextArrival(){
   const d=queue.shift();if(!d){busy=false;return}busy=true;
   makeRoom();
-  const hold=queue.length>8?900:queue.length>3?1600:2600;
+  const fast=queue.length>8?.35:queue.length>3?.6:1,lead=RM?0:.7*fast,draw=RM?0:Math.min(4,.8+d.s.length*.18)*fast;
+  const hold=(lead+draw)*1000+(queue.length>8?600:1300);
   const C=centre(),it=spawn({id:d.id,data:d,seed:false,hero:true,k:.15,tk:heroK(),shown:Date.now()},C.x,C.y);
+  if(!RM){const x=it.el.querySelector('button');it.el.innerHTML=replaySVG(d,lead,draw);if(x)it.el.appendChild(x)}
   it.el.classList.add('hero');sparkle();
   setTimeout(()=>{it.hero=false;it.tk=1;it.el.classList.remove('hero');updateNote();setTimeout(nextArrival,queue.length?300:0)},hold);
 }
