@@ -1,0 +1,18 @@
+TeamPME Christmas drawing wall - deploy steps
+
+Option A (Netlify CLI, from your computer; needs Node.js installed)
+  1. Unzip this folder.
+  2. Open a terminal in the folder and run:
+       npm install
+       npx netlify-cli login
+       npx netlify-cli link --id c3f3e1e2-fd70-4a53-8664-b42a678b943e
+       npx netlify-cli deploy --prod
+  3. Open https://xmas-drawing-wall.netlify.app
+
+Option B (GitHub)
+  1. Create a new GitHub repository and upload everything in this folder
+     (not node_modules).
+  2. In Netlify: project xmas-drawing-wall > Project configuration > Build & deploy
+     > Link repository, pick the repo. Netlify builds and publishes it.
+
+The ADMIN_KEY environment variable is already set on the Netlify project.
