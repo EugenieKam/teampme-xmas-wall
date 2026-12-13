@@ -1,5 +1,7 @@
 [build]
   publish = "public"
+  # Always build when a commit arrives (stops Netlify cancelling with "no content change")
+  ignore = "/bin/false"
 
 [[redirects]]
   from = "/draw"
