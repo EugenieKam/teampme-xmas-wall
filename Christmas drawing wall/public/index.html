@@ -38,6 +38,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .it.hero{z-index:5}
 .it.hero svg{filter:drop-shadow(0 0 12px rgba(255,240,200,.55))}
 .it.gone{opacity:0}
+.nm{position:absolute;left:50%;top:96%;transform:translateX(-50%);max-width:150%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 var(--nm,13px)/1.3 Nunito,system-ui,sans-serif;color:var(--cream);background:rgba(20,48,42,.78);padding:1px 8px;border-radius:999px;pointer-events:none}
 .rp{stroke-dasharray:1 1;stroke-dashoffset:1;animation:drawin linear forwards}
 @keyframes drawin{to{stroke-dashoffset:0}}
 .it .x{position:absolute;top:-6px;right:-6px;width:36px;height:36px;border-radius:50%;background:#c8323f;color:#fff;font-weight:900;display:none}
@@ -121,15 +122,24 @@ h2{font-weight:900;font-size:24px;margin:6px 0 4px;text-align:center;line-height
 .pill button{width:44px;height:38px;border-radius:999px;display:grid;place-items:center}
 .pill button[aria-pressed=true]{background:var(--cream);color:var(--ink)}
 #pad{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
-#frame{touch-action:none;width:min(100%,calc(100vh - 330px));width:min(100%,calc(100dvh - 330px));min-width:200px}
+#frame{touch-action:none;width:min(100%,calc(100vh - 372px));width:min(100%,calc(100dvh - 372px));min-width:200px}
 #hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:13px;opacity:.7;pointer-events:none}
-#livehint{font-size:14px;opacity:.75;margin:12px 0 18px;text-align:center}
+#livehint{font-size:13px;opacity:.75;margin:6px 0 12px;text-align:center}
+#pens{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0 2px}
+#pens button{width:32px;height:32px;border-radius:50%;border:2px solid rgba(244,230,198,.35)}
+#pens button[aria-pressed=true]{box-shadow:0 0 0 3px var(--wall),0 0 0 6px var(--gold);border-color:transparent}
 
 /* done / sent */
 .done{font-weight:900;font-size:42px;margin:10px 0 0;color:var(--gold)}
 #preview,#sentArt{width:min(70vw,280px,calc(100vh - 340px));width:min(70vw,280px,calc(100dvh - 340px));aspect-ratio:1;margin:8px 0 10px;filter:drop-shadow(0 10px 16px rgba(0,0,0,.35))}
 #sentArt{animation:hop 2.4s ease-in-out infinite}
 @media (max-height:700px){#fan{height:min(40vw,150px);width:min(64vw,250px);margin:4px auto 10px}#s-start .logo{width:min(50vw,190px)}#s-start .script{font-size:clamp(34px,10vw,48px)}#steps{margin-bottom:14px}#steps li{padding:7px 4px}.done{font-size:34px;margin-top:2px}}
+.namebox{display:block;width:100%;margin:0 0 14px}
+.namebox span{display:block;font-weight:800;font-size:14px;margin-bottom:6px;text-align:center}
+.namebox i{font-style:normal;font-weight:400;opacity:.7}
+#who{width:100%;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--cream);font:700 16px Nunito,system-ui,sans-serif;text-align:center;padding:0 14px}
+#who:focus{outline:none;border-color:var(--gold)}
+#preview{width:min(62vw,250px,calc(100vh - 420px));width:min(62vw,250px,calc(100dvh - 420px))}
 #err{color:#fff;background:#b3263a;border-radius:12px;padding:10px 14px;margin:0 0 12px;display:none;width:100%;text-align:center}
 </style>
 <section id="draw" class="view">
@@ -171,6 +181,7 @@ h2{font-weight:900;font-size:24px;margin:6px 0 4px;text-align:center;line-height
     <h2>Decorate it</h2>
     <p class="sub">Add hair, faces, stripes, stars, your name…</p>
     <div id="frame" class="frame"><svg id="pad" viewBox="0 0 200 200"></svg><div id="hint">Draw with your finger</div></div>
+    <div id="pens" role="group" aria-label="Pen colour"></div>
     <p id="livehint">Finished? Tap Next to send it to the big screen</p>
     <button class="big" data-go="s-done" type="button">Next</button>
   </div>
@@ -179,7 +190,7 @@ h2{font-weight:900;font-size:24px;margin:6px 0 4px;text-align:center;line-height
     <div class="top"><span style="width:44px"></span><svg class="logo" viewBox="0 0 290 70" role="img" aria-label="TeamPME"><use href="#lg"/></svg><span style="width:44px"></span></div>
     <div class="done">DONE!</div>
     <div id="preview"></div>
-    <p class="sub">Send it to the wall?</p>
+    <label class="namebox"><span>Your name <i>(shows under your drawing)</i></span><input id="who" type="text" maxlength="20" autocomplete="given-name" enterkeyhint="send" placeholder="e.g. Sarah"></label>
     <div id="err"></div>
     <div class="row">
       <button class="ghost" data-go="s-paint" type="button">Keep drawing</button>
@@ -215,16 +226,18 @@ const T={
 };
 const KEYS=Object.keys(T);
 const FILLS=['#c8323f','#8a2a42','#e46f8e','#e98a3c','#d6ad5c','#a8743f','#8faa8b','#4f8a5b','#5fa8b8','#3f5f9a','#7a5aa6','#9aa0a6'];
+const PENS=['#fff8ec','#1b1b1b','#c8323f','#e9b85b','#4f8a5b','#5fa8b8','#e46f8e','#7a5aa6'];
+const penOf=w=>PENS[Math.floor(w/100)]||PENS[0],widthOf=w=>w%100||12;
 let uidN=0;
 function shape(t,fill){const s=T[t];return s.w?`<path d="${s.d}" fill="none" stroke="${fill}" stroke-width="${s.w}" stroke-linecap="round"/>`:`<path d="${s.d}" fill="${fill}" stroke="${fill}" stroke-width="6" stroke-linejoin="round"/>`}
-function strokesSVG(s,col){let o='';for(const st of s){if(st.length<3)continue;let d='M'+st[1]+' '+st[2];if(st.length===3)d+='l.1 0';for(let i=3;i+1<st.length;i+=2)d+='L'+st[i]+' '+st[i+1];o+=`<path d="${d}" stroke-width="${st[0]}"/>`}return `<g transform="scale(.2)" fill="none" stroke="${col||'#fff8ec'}" stroke-linecap="round" stroke-linejoin="round">${o}</g>`}
+function strokesSVG(s,col){let o='';for(const st of s){if(st.length<3)continue;let d='M'+st[1]+' '+st[2];if(st.length===3)d+='l.1 0';for(let i=3;i+1<st.length;i+=2)d+='L'+st[i]+' '+st[i+1];o+=`<path d="${d}" stroke-width="${widthOf(st[0])}"${st[0]>=100?` stroke="${penOf(st[0])}"`:''}/>`}return `<g transform="scale(.2)" fill="none" stroke="${col||'#fff8ec'}" stroke-linecap="round" stroke-linejoin="round">${o}</g>`}
 function itemSVG(d){return `<svg viewBox="0 0 200 200" aria-hidden="true">${shape(d.t,d.c)}${strokesSVG(d.s)}</svg>`}
 /* replay: empty shape first, then each stroke draws itself in the order the guest drew it */
 function replaySVG(d,start,total){
   const len=d.s.map(st=>{let l=0;for(let i=3;i+1<st.length;i+=2)l+=Math.hypot(st[i]-st[i-2],st[i+1]-st[i-1]);return Math.max(l,40)});
   const sum=len.reduce((a,b)=>a+b,0)||1;let t=start,o='';
   d.s.forEach((st,k)=>{if(st.length<3)return;let p='M'+st[1]+' '+st[2];if(st.length===3)p+='l.1 0';for(let i=3;i+1<st.length;i+=2)p+='L'+st[i]+' '+st[i+1];
-    const dur=Math.max(.08,total*len[k]/sum);o+=`<path class="rp" pathLength="1" d="${p}" stroke-width="${st[0]}" style="animation-delay:${t.toFixed(2)}s;animation-duration:${dur.toFixed(2)}s"/>`;t+=dur});
+    const dur=Math.max(.08,total*len[k]/sum);o+=`<path class="rp" pathLength="1" d="${p}" stroke-width="${widthOf(st[0])}"${st[0]>=100?` stroke="${penOf(st[0])}"`:''} style="animation-delay:${t.toFixed(2)}s;animation-duration:${dur.toFixed(2)}s"/>`;t+=dur});
   return `<svg viewBox="0 0 200 200" aria-hidden="true">${shape(d.t,d.c)}<g transform="scale(.2)" fill="none" stroke="#fff8ec" stroke-linecap="round" stroke-linejoin="round">${o}</g></svg>`;
 }
 
@@ -233,7 +246,8 @@ function clean(x){
   if(!x||!T[x.t]||!/^#[0-9a-f]{6}$/i.test(x.c)||!Array.isArray(x.s))return null;
   const s=[];let n=0;
   for(const st of x.s.slice(0,400)){if(!Array.isArray(st))continue;const a=[];for(const v of st.slice(0,4000)){const k=Math.round(Number(v));if(!Number.isFinite(k))break;a.push(Math.max(-200,Math.min(1200,k)))}n+=a.length;if(n>40000)break;if(a.length>=3)s.push(a)}
-  return {t:x.t,c:x.c,s,at:Number(x.at)||0};
+  const nm=typeof x.n==='string'?x.n.replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,20):'';
+  return {t:x.t,c:x.c,s,at:Number(x.at)||0,n:nm};
 }
 
 /* ---------- illustrated sample decorations (never saved) ---------- */
@@ -282,6 +296,7 @@ function measure(){
   const q=document.getElementById('qr').getBoundingClientRect();qrBox={l:q.left-6,t:q.top-6,r:q.right+6,b:q.bottom+6};
   const hs=[...document.querySelectorAll('#head>*')].map(e=>e.getBoundingClientRect()),hd={left:Math.min(...hs.map(b=>b.left)),right:Math.max(...hs.map(b=>b.right)),bottom:Math.max(...hs.map(b=>b.bottom))};headBox={l:hd.left-10,t:0,r:hd.right+10,b:hd.bottom+6};
   items.forEach(i=>{i.el.style.width=i.el.style.height=size+'px'});
+  stage.style.setProperty('--nm',Math.max(11,Math.min(18,size*.11)).toFixed(1)+'px');
 }
 const capacity=()=>Math.max(14,Math.floor(W*H/(size*size*1.15)));
 const centre=()=>({x:W/2,y:H*.54});
@@ -290,6 +305,7 @@ function makeEl(it){
   const el=document.createElement('div');el.className='it new';
   el.style.width=el.style.height=size+'px';
   el.innerHTML=it.seed?seedArt(it.n):itemSVG(it.data);
+  if(!it.seed&&it.data.n){const l=document.createElement('div');l.className='nm';l.textContent=it.data.n;el.appendChild(l)}
   if(!it.seed&&it.id){const b=document.createElement('button');b.className='x';b.type='button';b.textContent='×';b.setAttribute('aria-label','Remove this drawing');b.onclick=e=>{e.stopPropagation();removeDoc(it.id)};el.appendChild(b);el.onclick=()=>{if(canEdit)el.classList.toggle('sel')}}
   it.el=el;stage.appendChild(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('new')));return el;
 }
@@ -338,7 +354,7 @@ function nextArrival(){
   const fast=queue.length>8?.35:queue.length>3?.6:1,lead=RM?0:.7*fast,draw=RM?0:Math.min(4,.8+d.s.length*.18)*fast;
   const hold=(lead+draw)*1000+(queue.length>8?600:1300);
   const C=centre(),it=spawn({id:d.id,data:d,seed:false,hero:true,k:.15,tk:heroK(),shown:Date.now()},C.x,C.y);
-  if(!RM){const x=it.el.querySelector('button');it.el.innerHTML=replaySVG(d,lead,draw);if(x)it.el.appendChild(x)}
+  if(!RM)it.el.querySelector('svg').outerHTML=replaySVG(d,lead,draw);
   it.el.classList.add('hero');sparkle();
   setTimeout(()=>{it.hero=false;it.tk=1;it.el.classList.remove('hero');updateNote();setTimeout(nextArrival,queue.length?300:0)},hold);
 }
@@ -428,7 +444,7 @@ function loop(fn,ms){let b=false;setInterval(async()=>{if(b)return;b=true;await 
 
 /* ================= DRAW PAD ================= */
 const pad=document.getElementById('pad');
-let tpl='face',fill=FILLS[4],strokes=[],redo=[],penW=12,live=null,pts=null;
+let tpl='face',fill=FILLS[4],strokes=[],redo=[],penW=12,penC=0,live=null,pts=null;
 const art=(t,c,s,el)=>{el.innerHTML=itemSVG({t,c,s:s||[]})};
 /* decorations drifting behind the phone screens, and the start-screen fan */
 document.getElementById('drift').innerHTML=Array.from({length:9},(_,i)=>{const r=rng(i*31+5);return `<div style="left:${(r()*90-5).toFixed(0)}%;top:${(r()*92-4).toFixed(0)}%;--s:${(56+r()*40).toFixed(0)}px;--t:${(6+r()*6).toFixed(1)}s;--dl:${(-r()*6).toFixed(1)}s;--dx:${(r()*40-20).toFixed(0)}px;--dy:${(r()*40-20).toFixed(0)}px">${seedArt(i*2+1)}</div>`}).join('');
@@ -444,6 +460,9 @@ fills.innerHTML=FILLS.map(c=>`<button type="button" style="background:${c}" data
 fills.onclick=e=>{const b=e.target.closest('button');if(!b)return;fill=b.dataset.c;fills.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));showCard()};
 showCard();
 document.querySelectorAll('.pill button').forEach(b=>b.onclick=()=>{penW=+b.dataset.w;document.querySelectorAll('.pill button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+const pens=document.getElementById('pens');
+pens.innerHTML=PENS.map((c,i)=>`<button type="button" style="background:${c}" data-i="${i}" aria-label="Pen colour ${c}" aria-pressed="${i===penC}"></button>`).join('');
+pens.onclick=e=>{const b=e.target.closest('button');if(!b)return;penC=+b.dataset.i;pens.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 function renderPad(){
   pad.innerHTML=shape(tpl,fill)+strokesSVG(strokes)+'<g transform="scale(.2)" fill="none" stroke="#fff8ec" stroke-linecap="round" stroke-linejoin="round"><path id="live"/></g>';
   live=pad.querySelector('#live');
@@ -452,7 +471,7 @@ function renderPad(){
 }
 function ptr(e){const m=pad.getScreenCTM().inverse(),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return[Math.round(p.x*5),Math.round(p.y*5)]}
 const total=()=>strokes.reduce((n,s)=>n+s.length,0);
-pad.addEventListener('pointerdown',e=>{if(total()>16000)return;e.preventDefault();pad.setPointerCapture(e.pointerId);pts=[penW,...ptr(e)];live.setAttribute('stroke-width',penW);live.setAttribute('d',`M${pts[1]} ${pts[2]}l.1 0`)});
+pad.addEventListener('pointerdown',e=>{if(total()>16000)return;e.preventDefault();pad.setPointerCapture(e.pointerId);pts=[penW+100*penC,...ptr(e)];live.setAttribute('stroke-width',penW);live.setAttribute('stroke',PENS[penC]);live.setAttribute('d',`M${pts[1]} ${pts[2]}l.1 0`)});
 pad.addEventListener('pointermove',e=>{if(!pts)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs){const[x,y]=ptr(ev),lx=pts[pts.length-2],ly=pts[pts.length-1];if(Math.hypot(x-lx,y-ly)<6)continue;pts.push(x,y)}let d='M'+pts[1]+' '+pts[2];for(let i=3;i<pts.length;i+=2)d+='L'+pts[i]+' '+pts[i+1];live.setAttribute('d',d)});
 const end=()=>{if(!pts)return;strokes.push(pts);redo=[];pts=null;renderPad()};
 pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);
@@ -465,10 +484,14 @@ function go(id){
   document.getElementById('draw').scrollTop=0;
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+try{document.getElementById('who').value=localStorage.getItem('xmas-name')||''}catch(e){}
+document.getElementById('who').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('send').click()}});
 document.getElementById('again').onclick=()=>{strokes=[];redo=[];go('s-pick')};
 const send=document.getElementById('send');
 send.onclick=async()=>{
-    const doc={t:tpl,c:fill,s:strokes,at:Date.now()};
+    const who=document.getElementById('who'),n=who.value.replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,20);
+  try{localStorage.setItem('xmas-name',n)}catch(e){}
+  const doc={t:tpl,c:fill,s:strokes,at:Date.now(),n};
   send.disabled=true;send.textContent='Sending…';
   try{
     await api('drawings',{method:'POST',body:JSON.stringify(doc)});
