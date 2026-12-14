@@ -1,6 +1,6 @@
 const SHAPES = new Set(["stocking", "tree", "bauble", "cane", "snowman", "face", "ginger", "reindeer", "star", "gift"]);
 
-export type Drawing = { t: string; c: string; s: number[][]; st: number; sid: string };
+export type Drawing = { t: string; c: string; s: number[][]; st: number; sid: string; n: string };
 
 // Validate and trim a drawing sent by a guest's browser.
 export function clean(x: any): Drawing | null {
@@ -20,5 +20,7 @@ export function clean(x: any): Drawing | null {
     if (a.length >= 3) s.push(a);
   }
   const sid = typeof x.sid === "string" && /^[a-z0-9]{4,24}$/.test(x.sid) ? x.sid : "";
-  return { t: x.t, c: x.c, s, st: Number(x.st) || 0, sid };
+  // guest name shown under the drawing: plain text, max 20 characters
+  const name = typeof x.n === "string" ? x.n.replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 20) : "";
+  return { t: x.t, c: x.c, s, st: Number(x.st) || 0, sid, n: name };
 }
